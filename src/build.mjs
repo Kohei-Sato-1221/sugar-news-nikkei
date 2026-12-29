@@ -34,7 +34,6 @@ details.body{margin-top:8px}details.body summary{cursor:pointer;color:var(--acce
 details.body div{margin-top:8px;padding-top:12px;border-top:1px dashed var(--line);white-space:pre-wrap;font-size:15.5px}
 nav.days{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}nav.days a{font-size:13px;background:var(--chip);color:inherit;text-decoration:none;padding:2px 10px;border-radius:999px}
 .note{color:var(--muted);font-size:12px;margin:8px 0 0}
-button.copy{margin-left:6px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--muted);font-size:12px;cursor:pointer}
 a{color:var(--accent)}
 `;
 
@@ -44,11 +43,9 @@ function openHash(){const el=document.getElementById(location.hash.slice(1));con
 addEventListener('hashchange',openHash);openHash();
 `;
 
-// 公開ページ: https のページから file:// へのリンクはブラウザが止めることがあるので、URL をコピーできるようにする
-const COPY_JS = `
-document.addEventListener('click',async(e)=>{const b=e.target.closest('button.copy');if(!b)return;
-try{await navigator.clipboard.writeText(b.dataset.url);b.textContent='コピーしました';}catch{prompt('この URL をブラウザのアドレス欄に貼ってください',b.dataset.url);}});
-`;
+// 公開ページ: https のページから file:// へのリンクはブラウザが必ず止める。そこで自前の URL スキーム
+// nikkei-local://<date>#<記事 ID> でリンクし、Mac に登録したアプリ（tools/url-handler）が file:// のページを開く
+const LOCAL_SCHEME = 'nikkei-local';
 
 function page({ title, body, head = '', script = '' }) {
   return `<!doctype html>
@@ -92,7 +89,6 @@ export async function build({ dataDir, publicDir, localDir, publicUrl }) {
   const days = await loadDays(dataDir);
   const localUrl = pathToFileURL(localDir).href; // file:///Users/.../sugar-news-nikkei/local
   const pub = publicUrl.replace(/\/$/, '');
-  const articleUrl = (date, id) => `${localUrl}/${date}.html#${id}`;
   await fs.mkdir(localDir, { recursive: true });
 
   // --- MacBook の中だけのページ（本文入り） ---
@@ -116,28 +112,33 @@ ${sectionsHtml(day.items, card)}`;
   await fs.writeFile(path.join(localDir, 'index.html'), page({ title: SITE_TITLE, body: localIndex, head: redirect }));
 
   // --- 公開ページ（見出しと要約だけ。本文は入れない） ---
-  const recent = days.slice(0, PUBLIC_DAYS);
+  // docs/d/<date>.html が日ごとのページ（RSS のリンク先）。docs/index.html は最新の日と日付の一覧
+  const openUrl = (date, id) => `${LOCAL_SCHEME}://${date}#${id}`;
   const publicCard = (date) => (a) => `<article id="${a.id}">
-<h4><a href="${articleUrl(date, a.id)}">${esc(a.title)}</a></h4>
-<div class="meta">${esc(a.section)}・${a.page}ページ<button class="copy" data-url="${articleUrl(date, a.id)}">本文の URL をコピー</button></div>
+<h4><a href="${openUrl(date, a.id)}">${esc(a.title)}</a></h4>
+<div class="meta">${esc(a.section)}・${a.page}ページ・${a.chars}字・<a href="${openUrl(date, a.id)}">Mac で本文を読む</a></div>
 <p class="sum">${esc(a.summary)}</p>
 </article>`;
-  const publicBody = `<header class="site"><h1>${SITE_TITLE}</h1><a class="sub" href="feed.xml">RSS</a></header>
-<p class="note">見出しと要約だけを載せています。見出しのリンク先（本文）はこうへいの MacBook の中のページ（file://）です。ブラウザが開かないときは「本文の URL をコピー」してアドレス欄に貼ってください。</p>
-${recent.map((d) => `<h2 class="day">${jpDate(d.date)} 朝刊</h2>\n${sectionsHtml(d.items, publicCard(d.date))}`).join('\n') || '<p>まだ記事がありません。</p>'}`;
-  await fs.mkdir(publicDir, { recursive: true });
-  await fs.writeFile(
-    path.join(publicDir, 'index.html'),
-    page({ title: SITE_TITLE, body: publicBody, head: `<link rel="alternate" type="application/rss+xml" title="${SITE_TITLE}" href="feed.xml">\n`, script: COPY_JS }),
-  );
+  const NOTE = `<p class="note">見出しと要約だけを載せています。見出しか「Mac で本文を読む」を押すと、こうへいの MacBook の中の本文ページが開きます（<code>${LOCAL_SCHEME}://</code> のリンク。初回はブラウザが「開きますか？」と聞きます）。</p>`;
+  const dayHtml = (d) => `<h2 class="day">${jpDate(d.date)} 朝刊・${d.items.length}本</h2>\n${sectionsHtml(d.items, publicCard(d.date))}`;
+  const recent = days.slice(0, PUBLIC_DAYS);
+  const publicNav = (prefix) => `<nav class="days">${recent.map((d) => `<a href="${prefix}d/${d.date}.html">${jpDate(d.date)}</a>`).join('')}</nav>`;
+  const feedLink = (href) => `<link rel="alternate" type="application/rss+xml" title="${SITE_TITLE}" href="${href}">\n`;
+  await fs.mkdir(path.join(publicDir, 'd'), { recursive: true });
+  for (const d of days) {
+    const body = `<header class="site"><h1><a href="../">${SITE_TITLE}</a></h1><a class="sub" href="../feed.xml">RSS</a></header>${NOTE}${publicNav('../')}${dayHtml(d)}`;
+    await fs.writeFile(path.join(publicDir, 'd', `${d.date}.html`), page({ title: `${jpDate(d.date)} 朝刊 | ${SITE_TITLE}`, body, head: feedLink('../feed.xml') }));
+  }
+  const publicBody = `<header class="site"><h1>${SITE_TITLE}</h1><a class="sub" href="feed.xml">RSS</a></header>${NOTE}${publicNav('')}${recent[0] ? dayHtml(recent[0]) : '<p>まだ記事がありません。</p>'}`;
+  await fs.writeFile(path.join(publicDir, 'index.html'), page({ title: SITE_TITLE, body: publicBody, head: feedLink('feed.xml') }));
 
-  // RSS 2.0。<link> は MacBook の中の本文ページ
+  // RSS 2.0。<link> は公開の日ごとのページ（そこから Mac の本文ページへ）
   const items = days.slice(0, FEED_DAYS).flatMap((d) => d.items.map((a, i) => ({ ...a, date: d.date, order: i })));
   const rfc = (d, i) => new Date(new Date(`${d}T06:00:00+09:00`).getTime() - i * 60000).toUTCString();
   const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
 <title>${SITE_TITLE}</title><link>${pub}/</link><description>日経朝刊の見出しと要約（本文は MacBook の中）</description><language>ja</language>
-${items.map((a) => `<item><title>${esc(a.title)}</title><link>${esc(articleUrl(a.date, a.id))}</link><guid isPermaLink="false">${a.id}</guid><pubDate>${rfc(a.date, a.order)}</pubDate><category>${esc(a.section)}</category><description>${esc(a.summary)}</description></item>`).join('\n')}
+${items.map((a) => `<item><title>${esc(a.title)}</title><link>${pub}/d/${a.date}.html#${a.id}</link><guid isPermaLink="false">${a.id}</guid><pubDate>${rfc(a.date, a.order)}</pubDate><category>${esc(a.section)}</category><description>${esc(a.summary)}</description></item>`).join('\n')}
 </channel></rss>
 `;
   await fs.writeFile(path.join(publicDir, 'feed.xml'), rss);
