@@ -6,6 +6,8 @@
 //   msctl check <タイトル> [0|1]    指定タイトルのチェックボックスを指定状態にする
 //   msctl checks                   チェックボックスのタイトルと状態の一覧
 //   msctl wait                     読み込み完了まで待つ
+//   msctl frontmost / activate <bundle id>  前面のアプリを記録・復元する
+// どのコマンドも、Market Speed のウインドウが見えなければ（別のデスクトップにあるなど）前面に出してから操作する
 import Cocoa
 import ApplicationServices
 
@@ -41,6 +43,27 @@ func fail(_ m: String) -> Never { FileHandle.standardError.write((m + "\n").data
 
 let args = Array(CommandLine.arguments.dropFirst())
 guard let cmd = args.first else { fail("usage") }
+
+// Market Speed のウインドウが別のデスクトップ（Space）にあると、アクセシビリティからウインドウが 1 つも見えない
+// （AXWindows が 0 になる）。そのときは Market Speed を前面に出してから操作する。
+func ensureVisible() {
+  guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: "jp.co.rakuten-sec.MarketSpeed").first else { return }
+  let el = AXUIElementCreateApplication(app.processIdentifier)
+  func windowCount() -> Int { (attr(el, kAXWindowsAttribute) as? [AXUIElement])?.count ?? 0 }
+  if windowCount() > 0 { return }
+  app.activate()
+  for _ in 0..<20 {
+    Thread.sleep(forTimeInterval: 0.5)
+    if windowCount() > 0 { Thread.sleep(forTimeInterval: 0.5); return }
+  }
+}
+// 前面のアプリを記録・復元する（取得が終わったら元のアプリに戻すため）
+if cmd == "frontmost" { print(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""); exit(0) }
+if cmd == "activate", args.count >= 2 {
+  NSRunningApplication.runningApplications(withBundleIdentifier: args[1]).first?.activate()
+  exit(0)
+}
+ensureVisible()
 func waitLoaded(_ timeout: Double = 30) {
   let end = Date().addingTimeInterval(timeout)
   Thread.sleep(forTimeInterval: 0.8)
@@ -68,6 +91,7 @@ if cmd == "open" {
   if appElement() == nil {
     NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/MARKETSPEED.app"))
     Thread.sleep(forTimeInterval: 8)
+    ensureVisible()
   }
   guard let appEl = appElement() else { fail("Market Speed が起動しない") }
   // ログイン済みかどうか: ツールバーの「ログアウト」ボタンがあるか

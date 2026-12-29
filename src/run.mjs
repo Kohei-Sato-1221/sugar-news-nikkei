@@ -88,6 +88,17 @@ async function waitText(want, timeoutMs = 30000) {
 }
 
 async function fetchPaper() {
+  // 取得の間は Market Speed を前面に出すことがある（別のデスクトップにあると操作できないため）。終わったら元のアプリに戻す
+  let front = '';
+  try { front = ms('frontmost').trim(); } catch {}
+  try {
+    await fetchPaperInner();
+  } finally {
+    if (front && front !== 'jp.co.rakuten-sec.MarketSpeed') { try { ms('activate', front); } catch {} }
+  }
+}
+
+async function fetchPaperInner() {
   await openTelecon();
   ms('link', 'きょうの新聞');
   const [, m, d] = date.split('-').map(Number);
