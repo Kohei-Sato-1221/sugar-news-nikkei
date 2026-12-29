@@ -6,6 +6,7 @@
 //   local/   Git に入れない。本文入りの HTML と原文データ（local/data/<date>/）
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -128,8 +129,17 @@ function parseSectionsFromChecks(out) {
   return out.split('\n').map((l) => l.split('\t')[1]).filter(Boolean);
 }
 
+// 本文（local/）は private リポジトリ sugar-news-nikkei-local の clone。どの Mac で取得しても本文と過去の日付がそろうように、
+// 始める前に pull し、終わったら commit・push する（このリポジトリは public なので、本文は絶対にここには入れない）
+const localGit = (...a) => execFileSync('git', a, { cwd: LOCAL_DIR, encoding: 'utf8' });
+const hasLocalRepo = () => existsSync(path.join(LOCAL_DIR, '.git'));
+
 async function main() {
   log('date', date);
+  if (hasLocalRepo() && !flag('--no-push')) {
+    localGit('pull', '--ff-only', '-q');
+    log('local pulled');
+  }
   if (!flag('--skip-fetch')) {
     await fetchPaper();
     log('fetched');
@@ -159,6 +169,14 @@ async function main() {
       git('push', 'origin', 'HEAD');
       log('pushed');
     } else log('no changes');
+    if (hasLocalRepo()) {
+      localGit('add', '-A');
+      if (localGit('status', '--porcelain').trim()) {
+        localGit('commit', '-q', '-m', `Update ${date}`);
+        localGit('push', '-q', 'origin', 'HEAD');
+        log('local pushed');
+      } else log('local no changes');
+    } else log('WARN: local/ が private リポジトリの clone ではないので、本文は push していない');
   }
   log('local', out.latest ?? out.localIndex);
 }

@@ -12,10 +12,10 @@ description: 今日の日経朝刊を Market Speed の日経テレコンから�
 | 場所 | 中身 | Git |
 |---|---|---|
 | `docs/index.html`・`docs/d/<date>.html`・`docs/a/<date>/<id>.html`・`docs/feed.xml` | 見出しと要約だけ。RSS → 公開の記事ページ → `nikkei-local://` で MacBook の本文ページ | commit・push する（GitHub Pages） |
-| `local/<date>/<id>.html`・`local/<date>/index.html`・`local/index.html` | 本文入りの静的 HTML（1 記事 1 ページ） | **入れない**（`.gitignore` 済み） |
-| `local/data/<date>/` | 取得した原文（`list.txt`・`body.txt`）、`articles.json`、要約のキャッシュ | **入れない** |
+| `local/<date>/<id>.html`・`local/<date>/index.html`・`local/index.html` | 本文入りの静的 HTML（1 記事 1 ページ） | このリポジトリには**入れない**。`local/` は private リポジトリ `sugar-news-nikkei-local` の clone で、そちらに commit・push する |
+| `local/data/<date>/` | 取得した原文（`list.txt`・`body.txt`）、`articles.json`、要約のキャッシュ | 同上（private リポジトリ） |
 
-**本文を公開側（`docs/` や GitHub）に出さないこと。**
+**本文を公開側（`docs/` やこの public リポジトリ）に出さないこと。** 本文は private の `sugar-news-nikkei-local` にだけ入れる。
 
 ## 手順
 
