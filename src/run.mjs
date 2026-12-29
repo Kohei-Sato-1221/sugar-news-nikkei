@@ -61,7 +61,7 @@ async function openTelecon() {
           log(`WAITING_FOR_LOGIN: Market Speed にログインしてください（最大 ${LOGIN_WAIT_MIN} 分待つ）`);
           notified = true;
         }
-      } else if (err.includes('画面が開かない') && ++openFailures < 4) {
+      } else if ((err.includes('画面が開かない') || err.includes('ボタンが見つからない')) && ++openFailures < 4) {
         log('日経テレコンの画面がまだ開かない。やり直す', openFailures);
       } else {
         throw e;

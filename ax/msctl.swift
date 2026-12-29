@@ -107,11 +107,18 @@ if cmd == "open" {
   }
   if !loggedIn { fail("NOT_LOGGED_IN: Market Speed にログインしていない") }
   if webArea() != nil { print("already open"); exit(0) }
-  if let news = findNative(appEl, { str($0, kAXRoleAttribute) == "AXButton" && str($0, kAXIdentifierAttribute) == "1" }) {
-    AXUIElementPerformAction(news, kAXPressAction as CFString)
-    Thread.sleep(forTimeInterval: 2)
+  // ログイン直後は画面ができあがるまで時間がかかるので、ボタンが出るまで最大 30 秒やり直す
+  var telButton: AXUIElement?
+  for _ in 0..<10 {
+    if let news = findNative(appEl, { str($0, kAXRoleAttribute) == "AXButton" && str($0, kAXIdentifierAttribute) == "1" }) {
+      AXUIElementPerformAction(news, kAXPressAction as CFString)
+      Thread.sleep(forTimeInterval: 2)
+    }
+    telButton = findNative(appEl, { str($0, kAXRoleAttribute) == "AXButton" && str($0, kAXTitleAttribute).contains("日経テレコン21") })
+    if telButton != nil { break }
+    Thread.sleep(forTimeInterval: 1)
   }
-  guard let tel = findNative(appEl, { str($0, kAXRoleAttribute) == "AXButton" && str($0, kAXTitleAttribute).contains("日経テレコン21") }) else { fail("日経テレコン21 のボタンが見つからない") }
+  guard let tel = telButton else { fail("日経テレコン21 のボタンが見つからない") }
   AXUIElementPerformAction(tel, kAXPressAction as CFString)
   for _ in 0..<30 {
     Thread.sleep(forTimeInterval: 1)
