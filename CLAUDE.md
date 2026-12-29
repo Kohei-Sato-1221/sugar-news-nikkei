@@ -38,15 +38,16 @@ Market Speed（ログイン済み）
 
   | 場所 | 中身 | Git |
   |---|---|---|
-  | `docs/index.html`・`docs/d/<date>.html`（日ごとの一覧）・`docs/a/<date>/<記事 ID>.html`（記事 1 本）・`docs/feed.xml` | 見出し・要約。RSS の記事の `<link>`（リーダーの「Visit website」）は `docs/a/<date>/<記事 ID>.html`。そこの「Mac で本文を読む」が `nikkei-local://<date>/<記事 ID>` | commit・push（公開 URL: https://kohei-sato-1221.github.io/sugar-news-nikkei/ 、RSS は https://kohei-sato-1221.github.io/sugar-news-nikkei/feed.xml ） |
-  | `local/<date>/<記事 ID>.html`（記事 1 本）・`local/<date>/index.html`（一覧）・`local/index.html` | 本文入りの静的 HTML。**1 記事 1 ページ**（開いた記事の本文だけが見える。前後の記事へのリンク付き）。`file://` のまま開ける（サーバー不要）。`local/index.html` は最新の日の一覧に飛ぶ | 入れない（`.gitignore`） |
+  | `docs/index.html`・`docs/d/<date>.html`（日ごとの一覧）・`docs/a/<date>/<記事 ID>.html`（記事 1 本）・`docs/feed.xml` | 見出し・要約。RSS の記事の `<link>`（リーダーの「Visit website」）は `docs/a/<date>/<記事 ID>.html`。そこの「本文を読む（GitHub）」が private リポジトリの `<date>/<記事 ID>.md`（RSS の本文にも同じリンク） | commit・push（公開 URL: https://kohei-sato-1221.github.io/sugar-news-nikkei/ 、RSS は https://kohei-sato-1221.github.io/sugar-news-nikkei/feed.xml ） |
+  | `local/<date>/<記事 ID>.md`・`local/<date>/README.md`・`local/README.md` | 本文の Markdown。**GitHub の private リポジトリで読む**（GitHub が整えて表示する。ログインしたこうへいにしか見えない。スマホでも読める） | private リポジトリ |
+  | `local/<date>/<記事 ID>.html`（記事 1 本）・`local/<date>/index.html`（一覧）・`local/index.html` | 本文入りの静的 HTML（Mac で file:// のまま読む用）。**1 記事 1 ページ**（開いた記事の本文だけが見える。前後の記事へのリンク付き）。`file://` のまま開ける（サーバー不要）。`local/index.html` は最新の日の一覧に飛ぶ | 入れない（`.gitignore`） |
   | `local/data/<date>/` | 原文（`list.txt`・`body.txt`）・`articles.json`・`summaries.json` | 入れない |
 
-- 流れ: RSS の記事の「Visit website」→ 公開の記事ページ（https）→「Mac で本文を読む」→ `nikkei-local://<date>/<記事 ID>` → Mac の `~/Applications/NikkeiLocal.app` が受け取り、`local/<date>/<記事 ID>.html` を既定のブラウザで開く。
-  - **https のページから `file://` へのリンクは、ブラウザが必ず止める**（2026-12-29 に Chrome で確認）。RSS リーダーも `file://` のリンクを開けない。そのため自前の URL スキームを使う。localhost のサーバーは立てない（こうへいの希望）。
-  - アプリは `tools/url-handler/install.sh` でビルド・登録する（AppleScript のアプリ。中で `tools/url-handler/open.sh` を呼ぶ）。**リポジトリの場所を変えたら install.sh をやり直す。** 初回はブラウザが「NikkeiLocal を開きますか？」と聞く。
-- `file://` のリンクは実行したリポジトリのパスになる。**`~/Workspace/sugar-news-nikkei`（main のチェックアウト）で実行する**（worktree で実行しない）。
-- 公開の RSS・ページには Mac のパスは出ない（`nikkei-local://<date>/<記事 ID>` だけ）。
+- 流れ: RSS の記事の「Visit website」→ 公開の記事ページ（https）→「本文を読む（GitHub）」→ `https://github.com/Kohei-Sato-1221/sugar-news-nikkei-private/blob/main/<date>/<記事 ID>.md`（2026-12-29 こうへいの案。見るのはこうへいだけで、GitHub の認証で本人に限られる）。
+  - private リポジトリの **GitHub Pages は使わない**（無料・Pro では Pages のページ自体は誰でも見られる）。ファイル表示（blob）にリンクする。HTML は GitHub ではソースのまま表示されるので Markdown を書き出している。
+  - 以前は自前の URL スキーム `nikkei-local://` と Mac のアプリ（`tools/url-handler`）で Mac の `file://` を開いていたが、これに置き換えてやめた。
+- **`~/Workspace/sugar-news-nikkei`（main のチェックアウト）で実行する**（worktree で実行しない）。
+- 公開の RSS・ページに出るのは private リポジトリの URL（リポジトリ名・日付・記事 ID）だけ。ほかの人が開いても 404。
 - **Git の操作はすべて `run.mjs` がやる**（こうへいは git を打たない）。始める前に public を `git pull`、`local/` が無ければ private を clone・あれば `git pull`。終わったら `docs/`（public）と `local/`（private）をそれぞれ commit・push する。`--no-push` なら Git は一切触らない。
 
 ## 別の Mac で使い始めるとき
@@ -54,7 +55,7 @@ Market Speed（ログイン済み）
 ```bash
 git clone https://github.com/Kohei-Sato-1221/sugar-news-nikkei.git ~/Workspace/sugar-news-nikkei
 cd ~/Workspace/sugar-news-nikkei
-npm install && npm run build:ax && tools/url-handler/install.sh
+npm install && npm run build:ax
 ```
 
 本文の private リポジトリ（`local/`）は、最初に `/nikkei-today` を実行したときに自動で clone される。
@@ -65,7 +66,6 @@ npm install && npm run build:ax && tools/url-handler/install.sh
 
 ```bash
 npm run build:ax                      # ax/msctl をビルド（初回と msctl.swift を変えたとき）
-tools/url-handler/install.sh          # nikkei-local:// を開くアプリを登録（初回とリポジトリを移したとき）
 npm run dry -- --date 2026-12-29      # 取得〜生成まで。push しない
 node src/run.mjs --date 2026-12-29 --skip-fetch --no-push   # 取得済みの local/data/ から作り直す
 npm run run                           # 本番（今日の JST 日付で取得し、docs/ を push）

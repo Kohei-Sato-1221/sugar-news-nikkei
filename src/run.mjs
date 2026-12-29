@@ -28,6 +28,7 @@ const PUBLIC_DIR = path.join(ROOT, 'docs');
 const LOCAL_DIR = path.join(ROOT, 'local');
 const DATA_DIR = path.join(LOCAL_DIR, 'data');
 const PUBLIC_URL = process.env.NIKKEI_PUBLIC_URL ?? 'https://kohei-sato-1221.github.io/sugar-news-nikkei/';
+const PRIVATE_URL = process.env.NIKKEI_PRIVATE_URL ?? 'https://github.com/Kohei-Sato-1221/sugar-news-nikkei-private/blob/main';
 const dayDir = path.join(DATA_DIR, date);
 
 const log = (...m) => console.log(`[${new Date().toISOString()}]`, ...m);
@@ -175,7 +176,7 @@ async function main() {
   const sums = await summarize(articles, path.join(dayDir, 'summaries.json'));
   log('summaries', Object.keys(sums).length, 'excluded', articles.filter((a) => sums[a.id]?.exclude).length);
 
-  const out = await build({ dataDir: DATA_DIR, publicDir: PUBLIC_DIR, localDir: LOCAL_DIR, publicUrl: PUBLIC_URL });
+  const out = await build({ dataDir: DATA_DIR, publicDir: PUBLIC_DIR, localDir: LOCAL_DIR, publicUrl: PUBLIC_URL, privateUrl: PRIVATE_URL });
 
   if (!flag('--no-push')) {
     const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' });
@@ -195,7 +196,8 @@ async function main() {
       } else log('local no changes');
     } else log('WARN: local/ が private リポジトリの clone ではないので、本文は push していない');
   }
-  log('local', out.latest ?? out.localIndex);
+  log('local', `${out.localDir}/${date}/index.html`);
+  log('github', `${PRIVATE_URL}/${date}/README.md`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

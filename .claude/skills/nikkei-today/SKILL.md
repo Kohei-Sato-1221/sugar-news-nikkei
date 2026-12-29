@@ -11,8 +11,8 @@ description: 今日の日経朝刊を Market Speed の日経テレコンから�
 
 | 場所 | 中身 | Git |
 |---|---|---|
-| `docs/index.html`・`docs/d/<date>.html`・`docs/a/<date>/<id>.html`・`docs/feed.xml` | 見出しと要約だけ。RSS → 公開の記事ページ → `nikkei-local://` で MacBook の本文ページ | commit・push する（GitHub Pages） |
-| `local/<date>/<id>.html`・`local/<date>/index.html`・`local/index.html` | 本文入りの静的 HTML（1 記事 1 ページ） | このリポジトリには**入れない**。`local/` は private リポジトリ `sugar-news-nikkei-private` の clone で、そちらに commit・push する |
+| `docs/index.html`・`docs/d/<date>.html`・`docs/a/<date>/<id>.html`・`docs/feed.xml` | 見出しと要約だけ。RSS → 公開の記事ページ →「本文を読む（GitHub）」で private リポジトリの Markdown | commit・push する（GitHub Pages） |
+| `local/<date>/<id>.md`・`README.md`、`local/<date>/<id>.html`・`index.html` | 本文（GitHub で読む Markdown と、Mac で読む静的 HTML。1 記事 1 ページ） | このリポジトリには**入れない**。`local/` は private リポジトリ `sugar-news-nikkei-private` の clone で、そちらに commit・push する |
 | `local/data/<date>/` | 取得した原文（`list.txt`・`body.txt`）、`articles.json`、要約のキャッシュ | 同上（private リポジトリ） |
 
 **本文を公開側（`docs/` やこの public リポジトリ）に出さないこと。** 本文は private の `sugar-news-nikkei-private` にだけ入れる。
@@ -22,7 +22,7 @@ description: 今日の日経朝刊を Market Speed の日経テレコンから�
 すべて `~/Workspace/sugar-news-nikkei`（main のチェックアウト）のルートで実行する。worktree で実行すると `file://` のリンク先が worktree のパスになってしまう。
 
 1. 日付を決める。引数に日付（`YYYY-MM-DD`）があればそれ、「昨日」などと言われたらその JST の日付、無ければ今日の JST の日付（`TZ=Asia/Tokyo date +%F`）。
-2. `ax/msctl` が無ければ `npm run build:ax` でビルドする。`~/Applications/NikkeiLocal.app` が無ければ `tools/url-handler/install.sh` を実行する（公開ページから本文を開くのに要る）。
+2. `ax/msctl` が無ければ `npm run build:ax` でビルドする。
 3. 取得〜push まで実行する。**こうへいの手を止めないのが方針**なので、確認を挟まずにすぐ実行する。
 
    ```bash
@@ -36,9 +36,9 @@ description: 今日の日経朝刊を Market Speed の日経テレコンから�
    - 既にその日の `local/data/<date>/body.txt` があり、取り直す必要がなければ `--skip-fetch` を付ける（要約もキャッシュが使われる）。
    - Git の操作（public の pull、`local/` の clone・pull、両方の commit・push）はスクリプトが全部やる。こうへいに git の操作を頼まない。
    - こうへいが「push しないで」と言ったときは `--no-push`（Git は一切触らない）。
-4. 終わったら、最後の行に出る `local file:///…/<date>/index.html` を `open` でブラウザに開き、こうへいに次を日本語で短く伝える。
+4. 終わったら、こうへいに次を日本語で短く伝える（ブラウザは開かない）。
    - 取得した本数・除外した本数（ログの `articles` と `excluded`）
-   - 本文ページの URL（`file:///Users/koheisato/Workspace/sugar-news-nikkei/local/<date>/index.html`）
+   - 本文の一覧（ログの最後の `github` の URL: `https://github.com/Kohei-Sato-1221/sugar-news-nikkei-private/blob/main/<date>/README.md`）
    - RSS: `https://kohei-sato-1221.github.io/sugar-news-nikkei/feed.xml`（GitHub Pages への反映は push から 1 分ほど）
 
 ## うまくいかないとき

@@ -1,9 +1,11 @@
 // local/data/<date>/articles.json と summaries.json から、2 種類のページを作る。
 //
-//   docs/index.html・docs/feed.xml（公開。GitHub Pages）
-//     見出しと Claude の要約だけ。リンク先は MacBook の中の本文ページ（file://）
-//   local/index.html・local/<date>.html（Git に入れない。MacBook の中だけ）
-//     本文入りの静的 HTML。ブラウザで file:// のまま開ける（localhost のサーバーは要らない）
+//   docs/（公開。public リポジトリの GitHub Pages）
+//     見出しと Claude の要約だけ。「本文を読む」は private リポジトリ（sugar-news-nikkei-private）の
+//     Markdown を GitHub で開くリンク。GitHub にログインしたこうへいにしか見えない
+//   local/（private リポジトリの clone。public には入れない）
+//     <date>/<id>.md・<date>/README.md・README.md: GitHub で読む本文（Markdown）
+//     <date>/<id>.html・<date>/index.html・index.html: Mac のブラウザで file:// のまま読む本文
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -39,9 +41,10 @@ nav.days{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}nav.days a{font-size
 a{color:var(--accent)}
 `;
 
-// 公開ページ: https のページから file:// へのリンクはブラウザが必ず止める。そこで自前の URL スキーム
-// nikkei-local://<date>#<記事 ID> でリンクし、Mac に登録したアプリ（tools/url-handler）が file:// のページを開く
-const LOCAL_SCHEME = 'nikkei-local';
+// 本文の Markdown: 1 行 1 段落なので、段落のあいだを空行にする。行頭の記号が見出しや箇条書きにならないようにエスケープする
+const mdText = (s) => String(s ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+  .map((l) => l.replace(/^([#>*+\-=|]|\d+[.)])/, '\\$1')).join('\n\n');
+const mdInline = (s) => String(s ?? '').replace(/([\\`*_\[\]<>|])/g, '\\$1');
 
 function page({ title, body, head = '', script = '' }) {
   return `<!doctype html>
@@ -101,10 +104,13 @@ ${pager}`;
 const listCard = (href) => (a) => `<article><h4><a href="${href(a)}">${esc(a.title)}</a></h4><p class="sum">${esc(a.summary)}</p></article>`;
 
 // publicDir: docs、localDir: local、publicUrl: GitHub Pages の URL
-export async function build({ dataDir, publicDir, localDir, publicUrl }) {
+// privateUrl: private リポジトリのファイル表示の URL（https://github.com/<owner>/<repo>/blob/main）
+export async function build({ dataDir, publicDir, localDir, publicUrl, privateUrl }) {
   const days = await loadDays(dataDir);
   const localUrl = pathToFileURL(localDir).href; // file:///Users/.../sugar-news-nikkei/local
   const pub = publicUrl.replace(/\/$/, '');
+  const priv = privateUrl.replace(/\/$/, '');
+  const textUrl = (date, id) => `${priv}/${date}/${id}.md`;
   await fs.mkdir(localDir, { recursive: true });
 
   // --- MacBook の中だけのページ（本文入り）: local/<date>/index.html（一覧）・local/<date>/<id>.html（記事 1 本） ---
@@ -118,7 +124,12 @@ export async function build({ dataDir, publicDir, localDir, publicUrl }) {
       const link = (x) => x && { href: `${x.id}.html`, title: x.title };
       const html = articlePage({ a, date: day.date, home: '../index.html', dayHref: 'index.html', prev: link(list[i - 1]), next: link(list[i + 1]), extra: `<div class="text">${esc(a.body)}</div>` });
       await fs.writeFile(path.join(dir, `${a.id}.html`), html);
+      const mdLink = (x, arrow) => (x ? (arrow === '←' ? `[← ${mdInline(x.title)}](${x.id}.md)` : `[${mdInline(x.title)} →](${x.id}.md)`) : '');
+      const md = `[${jpDate(day.date)} 朝刊の一覧](README.md)\n\n# ${mdInline(a.title)}\n\n${esc(a.section)}・${a.page}ページ・${a.chars}字\n\n> ${mdInline(a.summary)}\n\n---\n\n${mdText(a.body)}\n\n---\n\n${[mdLink(list[i - 1], '←'), mdLink(list[i + 1], '→')].filter(Boolean).join(' ・ ')}\n`;
+      await fs.writeFile(path.join(dir, `${a.id}.md`), md);
     }
+    const mdList = [...groupBySection(day.items)].map(([sec, xs]) => `## ${sec}\n\n${xs.map((a) => `- [${mdInline(a.title)}](${a.id}.md)`).join('\n')}`).join('\n\n');
+    await fs.writeFile(path.join(dir, 'README.md'), `[一覧に戻る](../README.md)\n\n# ${jpDate(day.date)} 朝刊・${day.items.length}本\n\n${mdList}\n`);
     const body = `<header class="site"><h1><a href="../index.html">${SITE_TITLE}</a></h1><span class="sub">${jpDate(day.date)} 朝刊・${day.items.length}本</span></header>${localNav('../')}
 ${sectionsHtml(day.items, listCard((a) => `${a.id}.html`))}`;
     await fs.writeFile(path.join(dir, 'index.html'), page({ title: `${jpDate(day.date)} 朝刊 | ${SITE_TITLE}`, body }));
@@ -130,12 +141,12 @@ ${sectionsHtml(day.items, listCard((a) => `${a.id}.html`))}`;
   // 最新の日の一覧に飛ぶ（ブックマークは index.html 1 つでよい）
   const redirect = days.length ? `<meta http-equiv="refresh" content="0; url=${days[0].date}/index.html">` : '';
   await fs.writeFile(path.join(localDir, 'index.html'), page({ title: SITE_TITLE, body: localIndex, head: redirect }));
+  await fs.writeFile(path.join(localDir, 'README.md'), `# ${SITE_TITLE}（本文・private）\n\n日経朝刊の本文。こうへい個人で読むためのもので、**このリポジトリは public にしない・人を招待しない**。\n\n${days.map((d) => `- [${jpDate(d.date)} 朝刊・${d.items.length}本](${d.date}/README.md)`).join('\n')}\n`);
 
   // --- 公開ページ（見出しと要約だけ。本文は入れない） ---
-  //   docs/a/<date>/<id>.html  記事 1 本（RSS のリンク先）。「Mac で本文を読む」で nikkei-local://<date>/<id>
+  //   docs/a/<date>/<id>.html  記事 1 本（RSS のリンク先）。「本文を読む」で private リポジトリの <date>/<id>.md
   //   docs/d/<date>.html       日ごとの見出し一覧。docs/index.html は最新の日の一覧
-  const openUrl = (date, id) => `${LOCAL_SCHEME}://${date}/${id}`;
-  const NOTE = `<p class="note">見出しと要約だけを載せています。「Mac で本文を読む」を押すと、こうへいの MacBook の中の本文ページが開きます（<code>${LOCAL_SCHEME}://</code> のリンク。初回はブラウザが「開きますか？」と聞きます）。</p>`;
+  const NOTE = `<p class="note">見出しと要約だけを載せています。「本文を読む」は private リポジトリへのリンクで、GitHub にログインしたこうへいにしか開けません。</p>`;
   const recent = days.slice(0, PUBLIC_DAYS);
   const publicNav = (prefix) => `<nav class="days">${recent.map((d) => `<a href="${prefix}d/${d.date}.html">${jpDate(d.date)}</a>`).join('')}</nav>`;
   const feedLink = (href) => `<link rel="alternate" type="application/rss+xml" title="${SITE_TITLE}" href="${href}">\n`;
@@ -147,7 +158,7 @@ ${sectionsHtml(day.items, listCard((a) => `${a.id}.html`))}`;
     const list = ordered(d.items);
     for (const [i, a] of list.entries()) {
       const link = (x) => x && { href: `${x.id}.html`, title: x.title };
-      const extra = `<p><a class="btn" href="${openUrl(d.date, a.id)}">Mac で本文を読む</a></p>${NOTE}`;
+      const extra = `<p><a class="btn" href="${textUrl(d.date, a.id)}">本文を読む（GitHub）</a></p>${NOTE}`;
       await fs.writeFile(path.join(dir, `${a.id}.html`), articlePage({ a, date: d.date, home: '../../', dayHref: `../../d/${d.date}.html`, prev: link(list[i - 1]), next: link(list[i + 1]), extra }));
     }
   }
@@ -161,14 +172,13 @@ ${sectionsHtml(day.items, listCard((a) => `${a.id}.html`))}`;
 
   // RSS 2.0。<link>（リーダーの「Visit website」）は公開の記事 1 本のページ。そこから Mac の本文ページへ
   const items = days.slice(0, FEED_DAYS).flatMap((d) => ordered(d.items).map((a, i) => ({ ...a, date: d.date, order: i })));
-  // 記事の中身: 要約と、本文へのリンク（Mac の本文ページ）・公開の記事ページ。リーダーが
-  // nikkei-local:// を消しても、https のほうから辿れる
+  // 記事の中身: 要約と、本文へのリンク（private リポジトリ）・公開の記事ページ
   const feedBody = (a) =>
-    `<p>${esc(a.summary)}</p><p><a href="${openUrl(a.date, a.id)}">Mac で本文を読む</a> ・ <a href="${pub}/a/${a.date}/${a.id}.html">記事のページ</a></p>`.replaceAll(']]>', ']]&gt;');
+    `<p>${esc(a.summary)}</p><p><a href="${textUrl(a.date, a.id)}">本文を読む（GitHub）</a> ・ <a href="${pub}/a/${a.date}/${a.id}.html">記事のページ</a></p>`.replaceAll(']]>', ']]&gt;');
   const rfc = (d, i) => new Date(new Date(`${d}T06:00:00+09:00`).getTime() - i * 60000).toUTCString();
   const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
-<title>${SITE_TITLE}</title><link>${pub}/</link><description>日経朝刊の見出しと要約（本文は MacBook の中）</description><language>ja</language>
+<title>${SITE_TITLE}</title><link>${pub}/</link><description>日経朝刊の見出しと要約（本文は private リポジトリ）</description><language>ja</language>
 ${items.map((a) => `<item><title>${esc(a.title)}</title><link>${pub}/a/${a.date}/${a.id}.html</link><guid isPermaLink="true">${pub}/a/${a.date}/${a.id}.html</guid><pubDate>${rfc(a.date, a.order)}</pubDate><category>${esc(a.section)}</category><description><![CDATA[${feedBody(a)}]]></description></item>`).join('\n')}
 </channel></rss>
 `;
@@ -176,5 +186,5 @@ ${items.map((a) => `<item><title>${esc(a.title)}</title><link>${pub}/a/${a.date}
   await fs.writeFile(path.join(publicDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
   await fs.writeFile(path.join(publicDir, '.nojekyll'), '');
   console.log(`[build] ${days.length} days, feed ${items.length} items`);
-  return { localIndex: `${localUrl}/index.html`, latest: days[0] ? `${localUrl}/${days[0].date}/index.html` : null };
+  return { localDir: localUrl, localIndex: `${localUrl}/index.html`, latest: days[0] ? `${localUrl}/${days[0].date}/index.html` : null };
 }
