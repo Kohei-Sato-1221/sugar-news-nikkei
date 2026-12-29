@@ -13,7 +13,7 @@
 | 中身 | 見出し + **Claude の要約**（2〜3 文）+ 本文 |
 | 公開先 | **このリポジトリ（public）の GitHub Pages（main の `/docs`）** に見出し・要約と RSS だけ。**本文は GitHub に置かない**。本文は MacBook の `local/`（Git に入れない）に静的 HTML で置き、RSS・公開ページのリンクはその `file://` の URL（2026-12-29 こうへいが決定。「本文を暗号化して Pages に置く」案、sugar-news-article の `nikkei/` に置く案は、どちらもやめた） |
 | 取得のしかた | スキル `/nikkei-today`（`.claude/skills/nikkei-today/`）を起動すると今日の朝刊を取る |
-| 本文の置き場所 | **private リポジトリ `Kohei-Sato-1221/sugar-news-nikkei-local`** を `local/` に clone して置く（2026-12-29 こうへいが決定。複数の Mac で本文と過去の日付をそろえるため）。**このリポジトリは public なので本文は絶対に入れない**。`sugar-news-nikkei-local` を public にしたり、人を招待したりしない |
+| 本文の置き場所 | **private リポジトリ `Kohei-Sato-1221/sugar-news-nikkei-private`** を `local/` に clone して置く（2026-12-29 こうへいが決定。複数の Mac で本文と過去の日付をそろえるため）。**このリポジトリは public なので本文は絶対に入れない**。`sugar-news-nikkei-private` を public にしたり、人を招待したりしない |
 | 実行する PC | どの Mac でも、**同じ場所（`~/Workspace/sugar-news-nikkei`）に clone** して使う |
 | 規約の確認 | こうへいの判断で「個人利用なので確認しない」。ただしテレコンのページ下部には「契約者以外の第三者に利用させることはできません」とある。見出しと要約を public にすることのリスク（ヨミウリ・オンライン事件など）は伝えたうえで、この形に決まった |
 
@@ -54,7 +54,7 @@ Market Speed（ログイン済み）
 ```bash
 git clone https://github.com/Kohei-Sato-1221/sugar-news-nikkei.git ~/Workspace/sugar-news-nikkei
 cd ~/Workspace/sugar-news-nikkei
-git clone https://github.com/Kohei-Sato-1221/sugar-news-nikkei-local.git local   # 本文（private）
+git clone https://github.com/Kohei-Sato-1221/sugar-news-nikkei-private.git local   # 本文（private）
 npm install && npm run build:ax && tools/url-handler/install.sh
 ```
 

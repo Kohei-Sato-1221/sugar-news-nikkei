@@ -129,7 +129,7 @@ function parseSectionsFromChecks(out) {
   return out.split('\n').map((l) => l.split('\t')[1]).filter(Boolean);
 }
 
-// 本文（local/）は private リポジトリ sugar-news-nikkei-local の clone。どの Mac で取得しても本文と過去の日付がそろうように、
+// 本文（local/）は private リポジトリ sugar-news-nikkei-private の clone。どの Mac で取得しても本文と過去の日付がそろうように、
 // 始める前に pull し、終わったら commit・push する（このリポジトリは public なので、本文は絶対にここには入れない）
 const localGit = (...a) => execFileSync('git', a, { cwd: LOCAL_DIR, encoding: 'utf8' });
 const hasLocalRepo = () => existsSync(path.join(LOCAL_DIR, '.git'));
