@@ -48,6 +48,7 @@ function notify(message) {
 async function openTelecon() {
   const deadline = Date.now() + LOGIN_WAIT_MIN * 60e3;
   let notified = false;
+  let notifiedConsent = false;
   let openFailures = 0;
   for (;;) {
     try {
@@ -63,6 +64,14 @@ async function openTelecon() {
           log(`WAITING_FOR_LOGIN: Market Speed にログインしてください（最大 ${LOGIN_WAIT_MIN} 分待つ）`);
           notified = true;
         }
+      } else if (err.includes('NEEDS_CONSENT')) {
+        // 規約への同意は本人がする（自動では押さない）。通知して、同意されるまで待つ
+        if (!notifiedConsent) {
+          try { execFileSync('open', ['-a', '/Applications/MARKETSPEED.app']); } catch {}
+          notify('日経テレコンの「ご利用許諾条項」を確認して、同意するなら Market Speed で「同意する」を押してください');
+          log(`WAITING_FOR_CONSENT: 日経テレコンのご利用許諾条項の同意画面が出ている（最大 ${LOGIN_WAIT_MIN} 分待つ）`);
+          notifiedConsent = true;
+        }
       } else if ((err.includes('画面が開かない') || err.includes('ボタンが見つからない')) && ++openFailures < 4) {
         log('日経テレコンの画面がまだ開かない。やり直す', openFailures);
       } else {
@@ -70,7 +79,7 @@ async function openTelecon() {
       }
       if (Date.now() > deadline) {
         notify('ログインされなかったので、朝刊の取得をやめました');
-        throw new Error(`NOT_LOGGED_IN: ${LOGIN_WAIT_MIN} 分待ったがログインされなかった`);
+        throw new Error(notifiedConsent ? `NEEDS_CONSENT: ${LOGIN_WAIT_MIN} 分待ったが同意画面のまま` : `NOT_LOGGED_IN: ${LOGIN_WAIT_MIN} 分待ったがログインされなかった`);
       }
       await sleep(5000);
     }

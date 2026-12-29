@@ -87,6 +87,16 @@ func findNative(_ root: AXUIElement, _ pred: (AXUIElement) -> Bool) -> AXUIEleme
   walk(root, 0)
   return found
 }
+func consentPage(_ root: AXUIElement) -> Bool {
+  var hit = false
+  func walk(_ el: AXUIElement, _ d: Int) {
+    if hit || d > 40 { return }
+    if str(el, kAXRoleAttribute) == "AXWebArea", str(el, "AXURL").contains("nikkei_telecom") { hit = true; return }
+    for c in children(el) { walk(c, d + 1) }
+  }
+  walk(root, 0)
+  return hit
+}
 if cmd == "open" {
   if appElement() == nil {
     NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/MARKETSPEED.app"))
@@ -107,6 +117,7 @@ if cmd == "open" {
   }
   if !loggedIn { fail("NOT_LOGGED_IN: Market Speed にログインしていない") }
   if webArea() != nil { print("already open"); exit(0) }
+  if consentPage(appEl) { fail("NEEDS_CONSENT: 日経テレコンのご利用許諾条項の同意画面が出ている") }
   // ログイン直後は画面ができあがるまで時間がかかるので、ボタンが出るまで最大 30 秒やり直す
   var telButton: AXUIElement?
   for _ in 0..<10 {
@@ -123,6 +134,8 @@ if cmd == "open" {
   for _ in 0..<30 {
     Thread.sleep(forTimeInterval: 1)
     if webArea() != nil { waitLoaded(); print("opened"); exit(0) }
+    // 楽天証券の「ご利用許諾条項」の同意画面で止まっている。同意は本人がするもので、ここでは押さない
+    if consentPage(appEl) { fail("NEEDS_CONSENT: 日経テレコンのご利用許諾条項の同意画面が出ている") }
   }
   fail("日経テレコンの画面が開かない")
 }
