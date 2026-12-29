@@ -35,7 +35,7 @@ const log = (...m) => console.log(`[${new Date().toISOString()}]`, ...m);
 const ms = (...a) => execFileSync(MSCTL, a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const LOGIN_WAIT_MIN = Number(process.env.LOGIN_WAIT_MIN ?? 15);
+const LOGIN_WAIT_MIN = Number(process.env.LOGIN_WAIT_MIN ?? 3);
 
 function notify(message) {
   try {
