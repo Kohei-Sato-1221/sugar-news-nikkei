@@ -8,6 +8,7 @@ const ITER = 310000;
 const SITE_TITLE = process.env.SITE_TITLE ?? 'Morning Paper';
 const FEED_DAYS = 7;
 const INDEX_DAYS = 14;
+const TEMPLATE_VERSION = 2; // ページのテンプレートを変えたら上げる（日ごとのページを作り直すため）
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -41,7 +42,7 @@ article h4{margin:0 0 4px;font-size:17px;line-height:1.5}article h4 a{color:inhe
 .unlocked .body{display:block}
 details.toggle{margin-top:8px}details.toggle summary{cursor:pointer;color:var(--accent);font-size:13px}
 .lock{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.lock input{flex:1;min-width:160px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font-size:16px}
+.lock input[type=password]{flex:1;min-width:160px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font-size:16px}
 .lock button{padding:8px 14px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-size:15px}
 .lock .msg{color:var(--muted);font-size:13px;width:100%}.unlocked .lock{display:none}
 nav.days{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}nav.days a{font-size:13px;background:var(--chip);color:inherit;text-decoration:none;padding:2px 10px;border-radius:999px}
@@ -104,7 +105,7 @@ function articleCard(a, { withBody, link }) {
   const head = link ? `<a href="${link}">${esc(a.title)}</a>` : esc(a.title);
   return `<article id="${a.id}">
 <h4>${head}</h4>
-<div class="meta">${esc(a.section)}・${a.page}面・${a.chars}字</div>
+<div class="meta">${esc(a.section)}・${a.page}ページ・${a.chars}字</div>
 <p class="sum">${esc(a.summary)}</p>
 ${withBody ? `<div class="body" data-body="${a.id}"></div>` : ''}
 </article>`;
@@ -134,7 +135,7 @@ export async function build({ dataDir, outDir, password, baseUrl }) {
   for (const day of days) {
     const file = path.join(outDir, 'd', `${day.date}.html`);
     const bodies = Object.fromEntries(day.items.map((a) => [a.id, a.body]));
-    const hash = sha(JSON.stringify(day.items.map((a) => [a.id, a.title, a.summary, a.body])));
+    const hash = sha(TEMPLATE_VERSION + JSON.stringify(day.items.map((a) => [a.id, a.title, a.summary, a.body])));
     const old = await fs.readFile(file, 'utf8').catch(() => '');
     if (old.includes(`content-hash:${hash}`)) continue;
     const enc = encrypt(JSON.stringify(bodies), password);
