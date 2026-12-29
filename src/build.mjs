@@ -1,8 +1,8 @@
-// <local>/data/<date>/articles.json と summaries.json から、sugar-news-article の中に 2 種類のページを作る。
+// local/data/<date>/articles.json と summaries.json から、2 種類のページを作る。
 //
-//   nikkei/index.html・nikkei/feed.xml（公開。GitHub Pages）
+//   docs/index.html・docs/feed.xml（公開。GitHub Pages）
 //     見出しと Claude の要約だけ。リンク先は MacBook の中の本文ページ（file://）
-//   nikkei/local/index.html・nikkei/local/<date>.html（Git に入れない。MacBook の中だけ）
+//   local/index.html・local/<date>.html（Git に入れない。MacBook の中だけ）
 //     本文入りの静的 HTML。ブラウザで file:// のまま開ける（localhost のサーバーは要らない）
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -87,10 +87,10 @@ async function loadDays(dataDir) {
   return days;
 }
 
-// publicDir: sugar-news-article/nikkei、localDir: sugar-news-article/nikkei/local、publicUrl: GitHub Pages の nikkei/ の URL
+// publicDir: docs、localDir: local、publicUrl: GitHub Pages の URL
 export async function build({ dataDir, publicDir, localDir, publicUrl }) {
   const days = await loadDays(dataDir);
-  const localUrl = pathToFileURL(localDir).href; // file:///Users/.../sugar-news-article/nikkei/local
+  const localUrl = pathToFileURL(localDir).href; // file:///Users/.../sugar-news-nikkei/local
   const pub = publicUrl.replace(/\/$/, '');
   const articleUrl = (date, id) => `${localUrl}/${date}.html#${id}`;
   await fs.mkdir(localDir, { recursive: true });
@@ -141,6 +141,8 @@ ${items.map((a) => `<item><title>${esc(a.title)}</title><link>${esc(articleUrl(a
 </channel></rss>
 `;
   await fs.writeFile(path.join(publicDir, 'feed.xml'), rss);
+  await fs.writeFile(path.join(publicDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+  await fs.writeFile(path.join(publicDir, '.nojekyll'), '');
   console.log(`[build] ${days.length} days, feed ${items.length} items`);
   return { localIndex: `${localUrl}/index.html`, latest: days[0] ? `${localUrl}/${days[0].date}.html` : null };
 }

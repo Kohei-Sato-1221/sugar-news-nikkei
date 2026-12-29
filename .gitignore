@@ -1,4 +1,6 @@
 node_modules/
+local/
 data/
 .env
 ax/msctl
+.DS_Store
