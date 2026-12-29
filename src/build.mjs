@@ -169,7 +169,7 @@ ${sectionsHtml(day.items, listCard((a) => `${a.id}.html`))}`;
   const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
 <title>${SITE_TITLE}</title><link>${pub}/</link><description>日経朝刊の見出しと要約（本文は MacBook の中）</description><language>ja</language>
-${items.map((a) => `<item><title>${esc(a.title)}</title><link>${pub}/a/${a.date}/${a.id}.html</link><guid isPermaLink="false">${a.id}</guid><pubDate>${rfc(a.date, a.order)}</pubDate><category>${esc(a.section)}</category><description><![CDATA[${feedBody(a)}]]></description></item>`).join('\n')}
+${items.map((a) => `<item><title>${esc(a.title)}</title><link>${pub}/a/${a.date}/${a.id}.html</link><guid isPermaLink="true">${pub}/a/${a.date}/${a.id}.html</guid><pubDate>${rfc(a.date, a.order)}</pubDate><category>${esc(a.section)}</category><description><![CDATA[${feedBody(a)}]]></description></item>`).join('\n')}
 </channel></rss>
 `;
   await fs.writeFile(path.join(publicDir, 'feed.xml'), rss);
