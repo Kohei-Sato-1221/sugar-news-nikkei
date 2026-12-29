@@ -68,7 +68,8 @@ npm run run                           # 本番（今日の JST 日付で取得�
 - [x] 本文は MacBook の `local/` に静的 HTML で置き、見出し・要約・RSS だけを公開する形にした。スキル `/nikkei-today` を作成。GitHub に public リポジトリを作り Pages（main の `/docs`）を有効にした（2026-12-29）
 - [ ] RSS リーダーに https://kohei-sato-1221.github.io/sugar-news-nikkei/feed.xml を登録する
 - [ ] launchd で毎朝の自動実行を登録（ジャカルタ時間 06:30 ごろ。MacBook が起きていて、Market Speed がログイン済みであることが前提）
-- [ ] Market Speed がログアウトしていたとき（`msctl open` が `NOT_LOGGED_IN` で失敗）に、macOS の通知でこうへいに知らせる。Market Speed は夜間に自動ログアウトする可能性があり、まだ確かめていない
+- [x] Market Speed がログアウトしていたら、前面に出して macOS の通知で知らせ、ログインされるまで最大 15 分待って自動で続ける（2026-12-29。こうへいの希望: なるべく人の操作を挟まない。ログインだけは人がする）
+- [ ] Market Speed がすぐログアウトする原因を調べる（2026-12-29 はログインの数分後にまたログアウトしていた）
 - [ ] 休刊日・まだ配信されていない時間の扱い（今は日付のリンクが無いとエラーで止まる）
 - [ ] 紙面 PDF は未対応（テレコンの PDF は外からは開けないので、取るなら Market Speed 経由で保存が要る）
 

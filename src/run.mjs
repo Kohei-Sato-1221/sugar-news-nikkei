@@ -32,8 +32,63 @@ const dayDir = path.join(DATA_DIR, date);
 const log = (...m) => console.log(`[${new Date().toISOString()}]`, ...m);
 const ms = (...a) => execFileSync(MSCTL, a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const LOGIN_WAIT_MIN = Number(process.env.LOGIN_WAIT_MIN ?? 15);
+
+function notify(message) {
+  try {
+    execFileSync('osascript', ['-e', `display notification ${JSON.stringify(message)} with title "Sugar-Nikkei" sound name "Glass"`]);
+  } catch {}
+}
+
+// Market Speed を起動し、日経テレコンの画面まで開く。
+// ログインしていなければ Market Speed を前面に出して通知し、ログインされるまで待ってから続ける（人の操作はログインだけ）
+async function openTelecon() {
+  const deadline = Date.now() + LOGIN_WAIT_MIN * 60e3;
+  let notified = false;
+  let openFailures = 0;
+  for (;;) {
+    try {
+      ms('open');
+      if (notified) notify('ログインを確認しました。朝刊の取得を続けます');
+      return;
+    } catch (e) {
+      const err = String(e.stderr ?? e.message);
+      if (err.includes('NOT_LOGGED_IN')) {
+        if (!notified) {
+          try { execFileSync('open', ['-a', '/Applications/MARKETSPEED.app']); } catch {}
+          notify(`Market Speed にログインしてください（${LOGIN_WAIT_MIN} 分待ちます）`);
+          log(`WAITING_FOR_LOGIN: Market Speed にログインしてください（最大 ${LOGIN_WAIT_MIN} 分待つ）`);
+          notified = true;
+        }
+      } else if (err.includes('画面が開かない') && ++openFailures < 4) {
+        log('日経テレコンの画面がまだ開かない。やり直す', openFailures);
+      } else {
+        throw e;
+      }
+      if (Date.now() > deadline) {
+        notify('ログインされなかったので、朝刊の取得をやめました');
+        throw new Error(`NOT_LOGGED_IN: ${LOGIN_WAIT_MIN} 分待ったがログインされなかった`);
+      }
+      await sleep(5000);
+    }
+  }
+}
+
+// 画面の文字に want が出るまで待つ（リンクを押しても AXLoaded が先に true のままで、書き換え前を読んでしまうことがあるため）
+async function waitText(want, timeoutMs = 30000) {
+  const end = Date.now() + timeoutMs;
+  let text = '';
+  while (Date.now() < end) {
+    text = ms('text');
+    if (want.every((w) => text.includes(w))) return text;
+    await sleep(1000);
+  }
+  return text;
+}
+
 async function fetchPaper() {
-  ms('open'); // Market Speed を起動し、日経テレコンの画面まで開く
+  await openTelecon();
   ms('link', 'きょうの新聞');
   const [, m, d] = date.split('-').map(Number);
   const labels = [`${m}/${d}`, `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}`];
@@ -41,7 +96,7 @@ async function fetchPaper() {
   for (const l of labels) { try { ms('link', l); ok = true; break; } catch {} }
   if (!ok) throw new Error(`日付 ${date} のリンクが見つからない（休刊日か、まだ配信されていない可能性）`);
   try { ms('link', '日本経済新聞朝刊'); } catch {}
-  const list = ms('text');
+  const list = await waitText(['日本経済新聞　朝刊', date.replaceAll('-', '/')]);
   if (!list.includes('日本経済新聞　朝刊') || !list.includes(`${date.replaceAll('-', '/')}`)) throw new Error('見出し一覧の日付が一致しない');
   const sections = parseSectionsFromChecks(ms('checks'));
   for (const s of sections) ms('check', s, EXCLUDE_SECTIONS.includes(s) ? '0' : '1');
