@@ -11,7 +11,7 @@ description: 今日の日経朝刊を Market Speed の日経テレコンから�
 
 | 場所 | 中身 | Git |
 |---|---|---|
-| `docs/index.html`・`docs/feed.xml` | 見出しと要約だけ。リンク先は MacBook の本文ページ（`file://`） | commit・push する（GitHub Pages） |
+| `docs/index.html`・`docs/d/<date>.html`・`docs/feed.xml` | 見出しと要約だけ。RSS → 公開の日ごとのページ → `nikkei-local://` で MacBook の本文ページ | commit・push する（GitHub Pages） |
 | `local/<date>.html`・`local/index.html` | 本文入りの静的 HTML | **入れない**（`.gitignore` 済み） |
 | `local/data/<date>/` | 取得した原文（`list.txt`・`body.txt`）、`articles.json`、要約のキャッシュ | **入れない** |
 
@@ -22,7 +22,7 @@ description: 今日の日経朝刊を Market Speed の日経テレコンから�
 すべて `~/Workspace/sugar-news-nikkei`（main のチェックアウト）のルートで実行する。worktree で実行すると `file://` のリンク先が worktree のパスになってしまう。
 
 1. 日付を決める。引数に日付（`YYYY-MM-DD`）があればそれ、無ければ今日の JST の日付（`TZ=Asia/Tokyo date +%F`）。
-2. `ax/msctl` が無ければ `npm run build:ax` でビルドする。
+2. `ax/msctl` が無ければ `npm run build:ax` でビルドする。`~/Applications/NikkeiLocal.app` が無ければ `tools/url-handler/install.sh` を実行する（公開ページから本文を開くのに要る）。
 3. 取得〜push まで実行する（数分かかる。要約は `claude -p` を 15 本ずつ呼ぶ）。タイムアウトは長めに（10 分）。
 
    ```bash

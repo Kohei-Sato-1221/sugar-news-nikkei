@@ -37,11 +37,13 @@ Market Speed（ログイン済み）
 
   | 場所 | 中身 | Git |
   |---|---|---|
-  | `docs/index.html`・`docs/feed.xml` | 見出し・要約。リンクは `file:///Users/koheisato/Workspace/sugar-news-nikkei/local/<date>.html#<記事 ID>` | commit・push（公開 URL: https://kohei-sato-1221.github.io/sugar-news-nikkei/ 、RSS は https://kohei-sato-1221.github.io/sugar-news-nikkei/feed.xml ） |
+  | `docs/index.html`・`docs/d/<date>.html`・`docs/feed.xml` | 見出し・要約。RSS の記事のリンクは `docs/d/<date>.html#<記事 ID>`（https）。公開ページの見出しのリンクは `nikkei-local://<date>#<記事 ID>` | commit・push（公開 URL: https://kohei-sato-1221.github.io/sugar-news-nikkei/ 、RSS は https://kohei-sato-1221.github.io/sugar-news-nikkei/feed.xml ） |
   | `local/<date>.html`・`local/index.html` | 本文入りの静的 HTML。`file://` のまま開ける（サーバー不要）。`index.html` は最新の日に飛ぶ | 入れない（`.gitignore`） |
   | `local/data/<date>/` | 原文（`list.txt`・`body.txt`）・`articles.json`・`summaries.json` | 入れない |
 
-- https のページ（GitHub Pages の公開ページや Feedly などの Web の RSS リーダー）から `file://` へのリンクは、Chrome・Safari がクリックしても開かないことがある。公開ページには「本文の URL をコピー」ボタンを付けた。Mac の RSS アプリ（NetNewsWire など）から開けば、既定のブラウザで `file://` が開く。
+- 流れ: RSS の記事 → 公開の日ごとのページ（https）→ 見出しを押す → `nikkei-local://<date>#<記事 ID>` → Mac の `~/Applications/NikkeiLocal.app` が受け取り、`local/<date>.html#<記事 ID>` を既定のブラウザで開く。
+  - **https のページから `file://` へのリンクは、ブラウザが必ず止める**（2026-12-29 に Chrome で確認）。RSS リーダーも `file://` のリンクを開けない。そのため自前の URL スキームを使う。localhost のサーバーは立てない（こうへいの希望）。
+  - アプリは `tools/url-handler/install.sh` でビルド・登録する（AppleScript のアプリ。中で `tools/url-handler/open.sh` を呼ぶ）。**リポジトリの場所を変えたら install.sh をやり直す。** 初回はブラウザが「NikkeiLocal を開きますか？」と聞く。
 - `file://` のリンクは実行したリポジトリのパスになる。**`~/Workspace/sugar-news-nikkei`（main のチェックアウト）で実行する**（worktree で実行しない）。
 - 公開の RSS・ページには `file:///Users/koheisato/...` のパス（Mac のユーザー名）が出る。
 
@@ -49,6 +51,7 @@ Market Speed（ログイン済み）
 
 ```bash
 npm run build:ax                      # ax/msctl をビルド（初回と msctl.swift を変えたとき）
+tools/url-handler/install.sh          # nikkei-local:// を開くアプリを登録（初回とリポジトリを移したとき）
 npm run dry -- --date 2026-12-29      # 取得〜生成まで。push しない
 node src/run.mjs --date 2026-12-29 --skip-fetch --no-push   # 取得済みの local/data/ から作り直す
 npm run run                           # 本番（今日の JST 日付で取得し、docs/ を push）
