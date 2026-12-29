@@ -1,0 +1,15 @@
+{
+  "name": "sugar-news-nikkei",
+  "version": "1.0.0",
+  "description": "日経朝刊（Market Speed の日経テレコン）から自分用の RSS とダイジェストを作る",
+  "scripts": {
+    "build:ax": "swiftc -O ax/msctl.swift -o ax/msctl",
+    "run": "node src/run.mjs",
+    "dry": "node src/run.mjs --no-push"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": true
+}
