@@ -133,13 +133,30 @@ function parseSectionsFromChecks(out) {
 // 始める前に pull し、終わったら commit・push する（このリポジトリは public なので、本文は絶対にここには入れない）
 const localGit = (...a) => execFileSync('git', a, { cwd: LOCAL_DIR, encoding: 'utf8' });
 const hasLocalRepo = () => existsSync(path.join(LOCAL_DIR, '.git'));
+const PRIVATE_REPO = process.env.NIKKEI_PRIVATE_REPO ?? 'https://github.com/Kohei-Sato-1221/sugar-news-nikkei-private.git';
 
-async function main() {
-  log('date', date);
-  if (hasLocalRepo() && !flag('--no-push')) {
+// Git の操作はすべてここでやる（人は git を打たない）:
+//   public（このリポジトリ）を pull、local/ が無ければ private を clone、あれば pull
+async function syncRepos() {
+  execFileSync('git', ['pull', '--ff-only', '-q'], { cwd: ROOT, encoding: 'utf8' });
+  log('public pulled');
+  if (!hasLocalRepo()) {
+    const names = await fs.readdir(LOCAL_DIR).catch(() => []);
+    if (names.filter((n) => n !== '.DS_Store').length > 0) {
+      throw new Error(`local/ に private リポジトリではないファイルがある。中身を確かめてから ${PRIVATE_REPO} を local/ に clone する`);
+    }
+    await fs.rm(LOCAL_DIR, { recursive: true, force: true });
+    execFileSync('git', ['clone', '-q', PRIVATE_REPO, LOCAL_DIR], { encoding: 'utf8' });
+    log('local cloned');
+  } else {
     localGit('pull', '--ff-only', '-q');
     log('local pulled');
   }
+}
+
+async function main() {
+  log('date', date);
+  if (!flag('--no-push')) await syncRepos();
   if (!flag('--skip-fetch')) {
     await fetchPaper();
     log('fetched');

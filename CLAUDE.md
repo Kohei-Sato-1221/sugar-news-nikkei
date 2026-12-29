@@ -47,16 +47,17 @@ Market Speed（ログイン済み）
   - アプリは `tools/url-handler/install.sh` でビルド・登録する（AppleScript のアプリ。中で `tools/url-handler/open.sh` を呼ぶ）。**リポジトリの場所を変えたら install.sh をやり直す。** 初回はブラウザが「NikkeiLocal を開きますか？」と聞く。
 - `file://` のリンクは実行したリポジトリのパスになる。**`~/Workspace/sugar-news-nikkei`（main のチェックアウト）で実行する**（worktree で実行しない）。
 - 公開の RSS・ページには Mac のパスは出ない（`nikkei-local://<date>/<記事 ID>` だけ）。
-- `run.mjs` は始める前に `local/` を `git pull`、終わったら `docs/`（public）と `local/`（private）をそれぞれ commit・push する。`--no-push` ならどちらもしない。
+- **Git の操作はすべて `run.mjs` がやる**（こうへいは git を打たない）。始める前に public を `git pull`、`local/` が無ければ private を clone・あれば `git pull`。終わったら `docs/`（public）と `local/`（private）をそれぞれ commit・push する。`--no-push` なら Git は一切触らない。
 
 ## 別の Mac で使い始めるとき
 
 ```bash
 git clone https://github.com/Kohei-Sato-1221/sugar-news-nikkei.git ~/Workspace/sugar-news-nikkei
 cd ~/Workspace/sugar-news-nikkei
-git clone https://github.com/Kohei-Sato-1221/sugar-news-nikkei-private.git local   # 本文（private）
 npm install && npm run build:ax && tools/url-handler/install.sh
 ```
+
+本文の private リポジトリ（`local/`）は、最初に `/nikkei-today` を実行したときに自動で clone される。
 
 あとは Market Speed のインストール・ログイン、ログイン済みの `claude` コマンド、実行するアプリへのアクセシビリティの許可。
 

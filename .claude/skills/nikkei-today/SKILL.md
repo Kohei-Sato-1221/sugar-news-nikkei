@@ -34,7 +34,8 @@ description: 今日の日経朝刊を Market Speed の日経テレコンから�
    - ログインしていなければ、Market Speed を前面に出して macOS の通知を出し、**ログインされるまで最大 15 分待って自動で続ける**（`LOGIN_WAIT_MIN` で変えられる）。出力に `WAITING_FOR_LOGIN` が出たら、チャットでも「Market Speed にログインしてください。ログインすれば自動で続きます」と一言伝える。返事は待たない。
    - ログイン直後に日経テレコンの画面が開かないときは、自動で 3 回までやり直す。
    - 既にその日の `local/data/<date>/body.txt` があり、取り直す必要がなければ `--skip-fetch` を付ける（要約もキャッシュが使われる）。
-   - こうへいが「push しないで」と言ったときは `--no-push`。
+   - Git の操作（public の pull、`local/` の clone・pull、両方の commit・push）はスクリプトが全部やる。こうへいに git の操作を頼まない。
+   - こうへいが「push しないで」と言ったときは `--no-push`（Git は一切触らない）。
 4. 終わったら、最後の行に出る `local file:///…/<date>/index.html` を `open` でブラウザに開き、こうへいに次を日本語で短く伝える。
    - 取得した本数・除外した本数（ログの `articles` と `excluded`）
    - 本文ページの URL（`file:///Users/koheisato/Workspace/sugar-news-nikkei/local/<date>/index.html`）
