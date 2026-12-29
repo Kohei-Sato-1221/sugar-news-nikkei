@@ -106,8 +106,13 @@ async function fetchPaperInner() {
   let ok = false;
   for (const l of labels) { try { ms('link', l); ok = true; break; } catch {} }
   if (!ok) throw new Error(`日付 ${date} のリンクが見つからない（休刊日か、まだ配信されていない可能性）`);
-  try { ms('link', '日本経済新聞朝刊'); } catch {}
-  const list = await waitText(['日本経済新聞　朝刊', date.replaceAll('-', '/')]);
+  // 媒体の「日本経済新聞朝刊」を押すと最新の日付に戻ってしまうので、日付を押して一覧が出なかったときだけ押す
+  const want = ['日本経済新聞　朝刊', date.replaceAll('-', '/')];
+  let list = await waitText(want, 15000);
+  if (!want.every((w) => list.includes(w))) {
+    try { ms('link', '日本経済新聞朝刊'); } catch {}
+    list = await waitText(want);
+  }
   if (!list.includes('日本経済新聞　朝刊') || !list.includes(`${date.replaceAll('-', '/')}`)) throw new Error('見出し一覧の日付が一致しない');
   const sections = parseSectionsFromChecks(ms('checks'));
   for (const s of sections) ms('check', s, EXCLUDE_SECTIONS.includes(s) ? '0' : '1');
