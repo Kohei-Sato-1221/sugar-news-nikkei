@@ -1,8 +1,13 @@
-// 毎朝の処理: Market Speed の日経テレコンから朝刊を取得 → 整形 → 要約 → サイト生成 → push
+// 毎朝の処理: Market Speed の日経テレコンから朝刊を取得 → 整形 → 要約 → ページ生成 → sugar-news-article に push
 //   node src/run.mjs [--date YYYY-MM-DD] [--skip-fetch] [--no-push]
+//
+// 書き出し先は sugar-news-article（環境変数 NEWS_ARTICLE_DIR で変えられる）
+//   nikkei/index.html・nikkei/feed.xml   公開（見出しと要約だけ）。これだけを commit・push する
+//   nikkei/local/                        Git に入れない。本文入りの HTML と原文データ（data/<date>/）
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseList, parseBodies } from './parse.mjs';
@@ -19,15 +24,15 @@ const flag = (name) => args.includes(name);
 
 const jstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const date = opt('--date') ?? jstToday();
-const dayDir = path.join(ROOT, 'data', date);
+const ARTICLE_REPO = process.env.NEWS_ARTICLE_DIR ?? path.join(os.homedir(), 'Workspace', 'sugar-news-article');
+const PUBLIC_DIR = path.join(ARTICLE_REPO, 'nikkei');
+const LOCAL_DIR = path.join(PUBLIC_DIR, 'local');
+const DATA_DIR = path.join(LOCAL_DIR, 'data');
+const PUBLIC_URL = process.env.NIKKEI_PUBLIC_URL ?? 'https://kohei-sato-1221.github.io/sugar-news-article/nikkei/';
+const dayDir = path.join(DATA_DIR, date);
 
 const log = (...m) => console.log(`[${new Date().toISOString()}]`, ...m);
 const ms = (...a) => execFileSync(MSCTL, a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-
-function password() {
-  if (process.env.NIKKEI_READER_PASSWORD) return process.env.NIKKEI_READER_PASSWORD;
-  return execFileSync('security', ['find-generic-password', '-s', 'nikkei-reader', '-a', 'site', '-w'], { encoding: 'utf8' }).trim();
-}
 
 async function fetchPaper() {
   ms('open'); // Market Speed を起動し、日経テレコンの画面まで開く
@@ -74,18 +79,20 @@ async function main() {
   const sums = await summarize(articles, path.join(dayDir, 'summaries.json'));
   log('summaries', Object.keys(sums).length, 'excluded', articles.filter((a) => sums[a.id]?.exclude).length);
 
-  const baseUrl = process.env.SITE_BASE_URL ?? (await fs.readFile(path.join(ROOT, '.site-url'), 'utf8').catch(() => 'http://localhost/')).trim();
-  await build({ dataDir: path.join(ROOT, 'data'), outDir: path.join(ROOT, 'docs'), password: password(), baseUrl });
+  const out = await build({ dataDir: DATA_DIR, publicDir: PUBLIC_DIR, localDir: LOCAL_DIR, publicUrl: PUBLIC_URL });
 
   if (!flag('--no-push')) {
-    const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' });
-    git('add', 'docs');
-    if (git('status', '--porcelain', 'docs').trim()) {
-      git('commit', '-m', `Update ${date}`);
-      git('push', 'origin', 'HEAD');
+    const git = (...a) => execFileSync('git', a, { cwd: ARTICLE_REPO, encoding: 'utf8' });
+    const files = ['nikkei/index.html', 'nikkei/feed.xml'];
+    git('add', ...files);
+    if (git('status', '--porcelain', ...files).trim()) {
+      git('commit', '-m', `Update Nikkei digest ${date}`, '--', ...files);
+      git('pull', '--rebase', '--autostash', 'origin', 'main');
+      git('push', 'origin', 'HEAD:main');
       log('pushed');
     } else log('no changes');
   }
+  log('local', out.latest ?? out.localIndex);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
