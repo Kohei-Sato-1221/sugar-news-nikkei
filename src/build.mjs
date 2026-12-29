@@ -8,7 +8,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const SITE_TITLE = '日経朝刊';
+const SITE_TITLE = 'Sugar-Nikkei';
 const FEED_DAYS = 7;
 const PUBLIC_DAYS = 7;
 
