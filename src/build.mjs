@@ -134,11 +134,15 @@ ${sectionsHtml(day.items, card)}`;
 
   // RSS 2.0。<link> は公開の日ごとのページ（そこから Mac の本文ページへ）
   const items = days.slice(0, FEED_DAYS).flatMap((d) => d.items.map((a, i) => ({ ...a, date: d.date, order: i })));
+  // 記事の中身: 要約と、本文へのリンク（Mac の本文ページ）・公開の日ごとのページ。リーダーが
+  // nikkei-local:// を消しても、https のほうから辿れる
+  const feedBody = (a) =>
+    `<p>${esc(a.summary)}</p><p><a href="${LOCAL_SCHEME}://${a.date}#${a.id}">Mac で本文を読む</a> ・ <a href="${pub}/d/${a.date}.html#${a.id}">${jpDate(a.date)} 朝刊のページ</a></p>`;
   const rfc = (d, i) => new Date(new Date(`${d}T06:00:00+09:00`).getTime() - i * 60000).toUTCString();
   const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
 <title>${SITE_TITLE}</title><link>${pub}/</link><description>日経朝刊の見出しと要約（本文は MacBook の中）</description><language>ja</language>
-${items.map((a) => `<item><title>${esc(a.title)}</title><link>${pub}/d/${a.date}.html#${a.id}</link><guid isPermaLink="false">${a.id}</guid><pubDate>${rfc(a.date, a.order)}</pubDate><category>${esc(a.section)}</category><description>${esc(a.summary)}</description></item>`).join('\n')}
+${items.map((a) => `<item><title>${esc(a.title)}</title><link>${pub}/d/${a.date}.html#${a.id}</link><guid isPermaLink="false">${a.id}</guid><pubDate>${rfc(a.date, a.order)}</pubDate><category>${esc(a.section)}</category><description><![CDATA[${feedBody(a)}]]></description></item>`).join('\n')}
 </channel></rss>
 `;
   await fs.writeFile(path.join(publicDir, 'feed.xml'), rss);
