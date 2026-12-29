@@ -90,7 +90,12 @@ func findNative(_ root: AXUIElement, _ pred: (AXUIElement) -> Bool) -> AXUIEleme
 if cmd == "open" {
   if appElement() == nil {
     NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/MARKETSPEED.app"))
-    Thread.sleep(forTimeInterval: 8)
+    // 起動には 10 秒以上かかることがある。プロセスが出てウインドウが見えるまで最大 60 秒待つ
+    for _ in 0..<60 {
+      Thread.sleep(forTimeInterval: 1)
+      if appElement() != nil { break }
+    }
+    Thread.sleep(forTimeInterval: 5)
     ensureVisible()
   }
   guard let appEl = appElement() else { fail("Market Speed が起動しない") }
