@@ -1,4 +1,4 @@
--- nikkei-local://<YYYY-MM-DD>#<記事 ID> を受け取り、MacBook の中の本文ページ（file://）を既定のブラウザで開く。
+-- nikkei-local://<YYYY-MM-DD>/<記事 ID> を受け取り、MacBook の中の記事 1 本のページ（file://）を既定のブラウザで開く。
 -- https の公開ページから file:// へは直接リンクできない（ブラウザが止める）ため、この URL スキームを経由する。
 -- install.sh が __OPEN_SH__ を open.sh の絶対パスに置き換えてビルドする。
 use framework "Foundation"
