@@ -11,8 +11,8 @@ description: 今日の日経朝刊を Market Speed の日経テレコンから�
 
 | 場所 | 中身 | Git |
 |---|---|---|
-| `docs/index.html`・`docs/d/<date>.html`・`docs/feed.xml` | 見出しと要約だけ。RSS → 公開の日ごとのページ → `nikkei-local://` で MacBook の本文ページ | commit・push する（GitHub Pages） |
-| `local/<date>.html`・`local/index.html` | 本文入りの静的 HTML | **入れない**（`.gitignore` 済み） |
+| `docs/index.html`・`docs/d/<date>.html`・`docs/a/<date>/<id>.html`・`docs/feed.xml` | 見出しと要約だけ。RSS → 公開の記事ページ → `nikkei-local://` で MacBook の本文ページ | commit・push する（GitHub Pages） |
+| `local/<date>/<id>.html`・`local/<date>/index.html`・`local/index.html` | 本文入りの静的 HTML（1 記事 1 ページ） | **入れない**（`.gitignore` 済み） |
 | `local/data/<date>/` | 取得した原文（`list.txt`・`body.txt`）、`articles.json`、要約のキャッシュ | **入れない** |
 
 **本文を公開側（`docs/` や GitHub）に出さないこと。**
@@ -31,9 +31,9 @@ description: 今日の日経朝刊を Market Speed の日経テレコンから�
 
    - 既にその日の `local/data/<date>/body.txt` があり、取り直す必要がなければ `--skip-fetch` を付ける（要約もキャッシュが使われる）。
    - こうへいが「push しないで」と言ったときは `--no-push`。
-4. 終わったら、最後の行に出る `local file:///…/<date>.html` を `open` でブラウザに開き、こうへいに次を日本語で短く伝える。
+4. 終わったら、最後の行に出る `local file:///…/<date>/index.html` を `open` でブラウザに開き、こうへいに次を日本語で短く伝える。
    - 取得した本数・除外した本数（ログの `articles` と `excluded`）
-   - 本文ページの URL（`file:///Users/koheisato/Workspace/sugar-news-nikkei/local/<date>.html`）
+   - 本文ページの URL（`file:///Users/koheisato/Workspace/sugar-news-nikkei/local/<date>/index.html`）
    - RSS: `https://kohei-sato-1221.github.io/sugar-news-nikkei/feed.xml`（GitHub Pages への反映は push から 1 分ほど）
 
 ## うまくいかないとき
